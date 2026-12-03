@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.activity.dao.ActivityPkDao">
+
+
+    <select id="selectActivityPkList" resultType="com.sqx.modules.activity.entity.ActivityPk">
+        select ap.*,aa1.apply_name as applyName,aa1.apply_phone as applyPhone,aa1.apply_avatar as applyAvatar,
+        aa2.apply_name as applyName2,aa2.apply_phone as applyPhone2,aa2.apply_avatar as applyAvatar2
+        from activity_pk ap
+        left join activity_apply aa1 on aa1.activity_apply_id=ap.activity_apply1_id
+        left join activity_apply aa2 on aa2.activity_apply_id=ap.activity_apply2_id
+        where 1=1
+        <if test="activityId!=null">
+            and ap.activity_id=#{activityId}
+        </if>
+        <if test="userId!=null">
+            and (aa1.user_id=#{userId} or aa2.user_id=#{userId})
+        </if>
+        <if test="activityApplyId!=null">
+            and (aa1.activity_apply_id=#{activityApplyId} or aa2.activity_apply_id=#{activityApplyId})
+        </if>
+        <if test="status!=null">
+            and ap.status=#{status}
+        </if>
+        <if test="search!=null and search!=''">
+            and (aa1.apply_name like concat('',#{search},'') or aa2.apply_name like concat('',#{search},'')
+                or aa1.apply_phone like concat('',#{search},'') or aa2.apply_phone like concat('',#{search},'')
+                or ap.match_name like concat('',#{search},'')
+                )
+        </if>
+        <if test="applyName!=null and applyName!=''">
+            and (aa1.apply_name like concat('',#{applyName},'') or aa2.apply_name like concat('',#{applyName},'') )
+        </if>
+        <if test="applyPhone!=null and applyPhone!=''">
+            and (aa1.apply_phone like concat('',#{applyPhone},'') or aa2.apply_phone like concat('',#{applyPhone},'') )
+        </if>
+        <if test="matchName!=null and matchName!=''">
+            and ap.match_name like concat('',#{matchName},'')
+        </if>
+        order by ap.status=2 desc,ap.status=1 desc,ap.round_num asc
+    </select>
+
+    <select id="selectActivityPkLimit1ByActivityApplyId" resultType="com.sqx.modules.activity.entity.ActivityPk">
+        select *
+        from activity_pk
+        where activity_id=#{activityId}
+          and (activity_apply1_id=#{activityApplyId} or activity_apply2_id=#{activityApplyId})
+        and status in (1,2)
+        order by round_num asc
+        limit 1
+    </select>
+
+    <select id="selectActivityPkBracketList" resultType="com.sqx.modules.activity.entity.ActivityPk">
+        select apk.*,ap1.apply_name as applyName,ap1.apply_phone as applyPhone,ap1.apply_avatar as applyAvatar,
+               ap2.apply_name as applyName2,ap2.apply_phone as applyPhone2,ap2.apply_avatar as applyAvatar2
+        from activity_pk apk
+        left join activity_apply ap1 on ap1.activity_apply_id=activity_apply1_id
+        left join activity_apply ap2 on ap2.activity_apply_id=activity_apply2_id
+        where apk.activity_id=#{activityId}
+        and apk.pk_type=#{pkType}
+    </select>
+
+
+</mapper>

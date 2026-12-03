@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sqx.modules.activity.dao.ActivityApplyDao">
+
+
+    <select id="selectActivityApplyList" resultType="com.sqx.modules.activity.entity.ActivityApply">
+        select a.*,u.user_name as userName,u.phone
+        from activity_apply a
+        left join activity ay on ay.activity_id=a.activity_id
+        left join tb_user u on u.user_id=a.user_id
+        where 1=1
+        <if test="activityId!=null">
+            and a.activity_id=#{activityId}
+        </if>
+        <if test="activityName!=null and activityName!=''">
+            and ay.activity_name like concat('',#{activityName},'')
+        </if>
+        <if test="userId!=null">
+            and a.user_id=#{userId}
+        </if>
+        <if test="search!=null and search!=''">
+            and (a.apply_name like concat('',#{search},'') or a.apply_phone like concat('',#{search},'') )
+        </if>
+        <if test="applyName!=null and applyName!=''">
+            and a.apply_name like concat('',#{applyName},'')
+        </if>
+        <if test="applyPhone!=null and applyPhone!=''">
+            and a.apply_phone like concat('',#{applyPhone},'')
+        </if>
+        <if test="status!=null and status!=10">
+            and a.status = #{status}
+        </if>
+        <if test="status!=null and status==10">
+            and a.status in (2,3,4)
+        </if>
+        <if test="userName!=null and userName!=''">
+            and u.user_name like concat('',#{userName},'')
+        </if>
+        <if test="phone!=null and phone!=''">
+            and u.phone like concat('',#{phone},'')
+        </if>
+        <if test="registerBatch!=null">
+            and a.register_batch=#{registerBatch}
+        </if>
+        <if test="noPk!=null">
+            and a.activity_apply_id not in (
+            select ap.activity_apply1_id
+            from activity_pk ap
+            where 1=1
+            <if test="activityId!=null">
+                and ap.activity_id=#{activityId}
+            </if>
+            UNION ALL
+            select ap.activity_apply2_id
+            from activity_pk ap
+            where 1=1
+            <if test="activityId!=null">
+                and ap.activity_id=#{activityId}
+            </if>
+            )
+        </if>
+        <if test="roundNums != null and roundNums.size() > 0">
+            and a.activity_apply_id in (
+            select distinct ap.winner_id
+            from activity_pk ap
+            where 1=1
+            <if test="activityId!=null">
+                and ap.activity_id=#{activityId}
+            </if>
+            and ap.pk_type = 0
+            and ap.status = 3
+            <if test="roundNums != null and roundNums.size() > 0">
+                and ap.round_num in
+                <foreach collection="roundNums" item="roundNum" open="(" separator="," close=")">
+                    #{roundNum}
+                </foreach>
+            </if>
+            )
+        </if>
+        order by a.create_time desc
+    </select>
+
+    <select id="selectActivityApplyRoundList" resultType="Map">
+        select aa.user_id as userId,aa.apply_name as applyName,aa.apply_phone,aa.apply_avatar as applyAvatar,
+               (select ifnull(sum(activity_apply1_id_count),0) from activity_pk where activity_apply1_id=aa.activity_apply_id)+
+               (select ifnull(sum(activity_apply2_id_count),0) from activity_pk where activity_apply2_id=aa.activity_apply_id) as counts
+        from activity_apply aa
+        where aa.activity_id=#{activityId}
+        order by counts desc
+    </select>
+
+    <select id="selectActivityApplyCountByUserId" resultType="Integer">
+        select count(*) from activity_apply a
+        where a.activity_id in (select activity_id from activity where user_id=#{userId} and status in (1,2,3))
+        and a.status in (2,3,4)
+    </select>
+
+    <select id="selectActivityApplyMoneyByUserId" resultType="Double">
+        select ifnull(sum(pay_money),0) from activity_apply a
+        where a.activity_id in (select activity_id from activity where user_id=#{userId} and status in (1,2,3))
+          and a.status in (2,3,4)
+    </select>
+
+    <select id="selectCloseActivityApplyList" resultType="com.sqx.modules.activity.entity.ActivityApply">
+        select * from activity_apply where status=1
+        and date_format(DATE_ADD(create_time, INTERVAL #{time} MINUTE ),'%Y-%m-%d %H:%i:%s')&lt;=date_format(now(),'%Y-%m-%d %H:%i:%s')
+    </select>
+
+</mapper>
